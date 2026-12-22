@@ -18,6 +18,25 @@ app.get('/health', (req, res) => {
   res.json({ ok: true, rooms: rooms.size });
 });
 
+app.get('/robots.txt', (req, res) => {
+  const baseUrl = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml\n`);
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const baseUrl = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+  const today = new Date().toISOString().split('T')[0];
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${baseUrl}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>`);
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 /* ============================================================
@@ -133,6 +152,8 @@ function createRoom(hostSocket, displayName) {
     phase: 'LOBBY',
     seats: [0, 1, 2, 3].map(createSeatConfig),
     spectators: new Set(),
+    voicePeers: new Map(), // socketId -> { muted: boolean }
+    chatHistory: [],
     timers: new Set(),
     game: null,
     lastEvent: null,
@@ -203,6 +224,9 @@ function buildLobbyPayload(room, socketId) {
       type: s.type,
       name: s.name,
       avatar: s.avatar,
+      socketId: s.socketId || null,
+      voiceActive: Boolean(s.socketId && room.voicePeers.has(s.socketId)),
+      voiceMuted: s.socketId && room.voicePeers.has(s.socketId) ? Boolean(room.voicePeers.get(s.socketId).muted) : true,
       isHost: Boolean(s.socketId && s.socketId === room.hostSocketId),
       isMe: Boolean(s.socketId && s.socketId === socketId)
     }))
@@ -256,11 +280,15 @@ function buildGamePayload(room, socketId) {
 
   const players = g.players.map(p => {
     const showHand = p.id === mySeat || p.id === peekSeat || isGameOver;
+    const vp = p.socketId ? room.voicePeers.get(p.socketId) : null;
     return {
       id: p.id,
       name: p.name,
       avatar: p.avatar,
       isHuman: p.isHuman,
+      socketId: p.socketId || null,
+      voiceActive: Boolean(vp),
+      voiceMuted: vp ? Boolean(vp.muted) : true,
       handCount: p.hand.length,
       hand: showHand ? p.hand.map(c => ({ ...c })) : [],
       folds: p.folds,
@@ -741,6 +769,10 @@ function leaveCurrentRoom(socket) {
   if (!room) return;
 
   room.spectators.delete(socket.id);
+  if (room.voicePeers.has(socket.id)) {
+    room.voicePeers.delete(socket.id);
+    io.to(room.code).emit('voicePeerLeft', { socketId: socket.id });
+  }
   const seatObj = findHumanSeat(room, socket.id);
 
   if (seatObj) {
@@ -936,6 +968,77 @@ io.on('connection', socket => {
 
   socket.on('leaveRoom', () => {
     leaveCurrentRoom(socket);
+  });
+
+  /* ---- Text Chat (in-memory per room, zero personal data stored) ---- */
+  socket.on('chatMessage', ({ text } = {}) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!clean) return;
+    const seatObj = findHumanSeat(room, socket.id);
+    const msg = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      seatId: seatObj ? seatObj.seatId : null,
+      socketId: socket.id,
+      name: seatObj ? seatObj.name : 'คนดู',
+      avatar: seatObj ? seatObj.avatar : '👀',
+      text: clean,
+      ts: Date.now()
+    };
+    room.chatHistory.push(msg);
+    if (room.chatHistory.length > 50) room.chatHistory.shift();
+    io.to(room.code).emit('chatMessage', msg);
+  });
+
+  /* ---- WebRTC Voice Chat Signaling ---- */
+  socket.on('voiceJoin', ({ muted = false } = {}) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    const existingPeers = Array.from(room.voicePeers.entries())
+      .filter(([sid]) => sid !== socket.id)
+      .map(([sid, info]) => ({ socketId: sid, muted: Boolean(info.muted) }));
+    room.voicePeers.set(socket.id, { muted: Boolean(muted) });
+    socket.emit('voicePeers', { peers: existingPeers });
+    socket.to(room.code).emit('voicePeerJoined', { socketId: socket.id, muted: Boolean(muted) });
+    broadcastRoom(room);
+  });
+
+  socket.on('voiceLeave', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    if (room.voicePeers.delete(socket.id)) {
+      socket.to(room.code).emit('voicePeerLeft', { socketId: socket.id });
+      broadcastRoom(room);
+    }
+  });
+
+  socket.on('voiceMuteState', ({ muted } = {}) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    const info = room.voicePeers.get(socket.id);
+    if (!info) return;
+    info.muted = Boolean(muted);
+    socket.to(room.code).emit('voicePeerMute', { socketId: socket.id, muted: info.muted });
+    broadcastRoom(room);
+  });
+
+  socket.on('voiceOffer', ({ to, sdp } = {}) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || !to || !sdp) return;
+    io.to(to).emit('voiceOffer', { from: socket.id, sdp });
+  });
+
+  socket.on('voiceAnswer', ({ to, sdp } = {}) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || !to || !sdp) return;
+    io.to(to).emit('voiceAnswer', { from: socket.id, sdp });
+  });
+
+  socket.on('voiceIce', ({ to, candidate } = {}) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || !to || !candidate) return;
+    io.to(to).emit('voiceIce', { from: socket.id, candidate });
   });
 
   socket.on('disconnect', () => {
