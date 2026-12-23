@@ -545,16 +545,15 @@
     .action-pill.pill-kill { background: #ef4444; color: #fff; }
     .action-pill.pill-fold { background: #475569; color: #e2e8f0; }
 
-    /* History Tray (Own 4 Rounds - centered right above #actionHint) */
+    /* History Tray (Own 4 Rounds - dead-center flexbox fan above #actionHint) */
     .history-tray {
       position: relative;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
-      min-height: 46px;
-      height: 50px;
+      min-height: 48px;
       width: 100%;
-      margin: 0 auto 2px;
+      margin: 0 auto 4px;
       pointer-events: none;
       z-index: 4;
       opacity: 0.96;
@@ -563,9 +562,9 @@
       display: none;
     }
     .history-tray .hist-card {
-      position: absolute;
-      left: 50%;
-      bottom: 2px;
+      position: relative;
+      flex: 0 0 auto;
+      margin: 0 -6px;
       transform-origin: center bottom;
     }
     .history-tray .hist-card .card.small {
@@ -908,6 +907,72 @@
       padding: 6px 12px;
       cursor: pointer;
     }
+
+    /* Riffle Shuffle & Deal Animations */
+    .shuffle-stage {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 110px;
+      height: 66px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 18;
+      transition: opacity 0.2s;
+    }
+    .shuffle-stage.active { opacity: 1; }
+    .shuffle-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 48px;
+      margin-left: -17px;
+      margin-top: -24px;
+      border-radius: 5px;
+      background: repeating-linear-gradient(45deg, #991b1b, #991b1b 4px, #7f1d1d 4px, #7f1d1d 8px);
+      border: 1.5px solid #fecaca;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+    .shuffle-stage.active .shuf-l1 { animation: shufLeft 0.55s ease-in-out 2; }
+    .shuffle-stage.active .shuf-l2 { animation: shufLeft 0.55s ease-in-out 0.08s 2; }
+    .shuffle-stage.active .shuf-r1 { animation: shufRight 0.55s ease-in-out 2; }
+    .shuffle-stage.active .shuf-r2 { animation: shufRight 0.55s ease-in-out 0.08s 2; }
+    .shuffle-stage.active .shuf-c1 { animation: shufFlip 0.55s ease-in-out 2; }
+    @keyframes shufLeft {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      45% { transform: translateX(-28px) rotate(-14deg); }
+      70% { transform: translateX(-8px) rotate(-4deg); }
+    }
+    @keyframes shufRight {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      45% { transform: translateX(28px) rotate(14deg); }
+      70% { transform: translateX(8px) rotate(4deg); }
+    }
+    @keyframes shufFlip {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.06); }
+    }
+    .deck-spot.dealing-pulse {
+      animation: deckPulse 0.16s ease-out;
+    }
+    @keyframes deckPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+    .fly-card {
+      position: fixed;
+      width: 30px;
+      height: 42px;
+      border-radius: 5px;
+      background: repeating-linear-gradient(45deg, #991b1b, #991b1b 4px, #7f1d1d 4px, #7f1d1d 8px);
+      border: 1.5px solid #fecaca;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 60;
+      transition: transform 0.34s cubic-bezier(0.22, 0.85, 0.25, 1), opacity 0.34s ease;
+    }
   </style>
 </head>
 <body>
@@ -952,6 +1017,13 @@
         <div class="center-zone">
           <div class="round-badge" id="roundBadge">รอบที่ 1/4</div>
 
+          <div class="shuffle-stage" id="shuffleStage">
+            <div class="shuffle-card shuf-l1"></div>
+            <div class="shuffle-card shuf-r1"></div>
+            <div class="shuffle-card shuf-l2"></div>
+            <div class="shuffle-card shuf-r2"></div>
+            <div class="shuffle-card shuf-c1"></div>
+          </div>
           <div class="deck-spot" id="deckSpot">
             <div id="deckCardWrap"><div class="deck-card"></div></div>
             <div class="deck-count" id="deckCount">กองไพ่: 52</div>
@@ -1010,7 +1082,7 @@
   </div>
 
   <!-- Hidden container for remote WebRTC voice audio streams -->
-  <div id="remoteAudioContainer" style="display:none;"></div>
+  <div id="remoteAudioContainer" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
 
   <!-- Lobby / Entry Overlay -->
   <div class="overlay" id="lobbyOverlay">
@@ -1127,7 +1199,13 @@
         setTimeout(() => this.tone(659, 0.12, 'triangle', 0.07), 100);
         setTimeout(() => this.tone(784, 0.22, 'triangle', 0.08), 210);
       },
-      peel() { this.tone(220, 0.32, 'sine', 0.03); }
+      peel() { this.tone(220, 0.32, 'sine', 0.03); },
+      deal() { this.tone(420, 0.035, 'triangle', 0.035); },
+      shuffle() {
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => this.tone(260 + i * 35, 0.03, 'square', 0.018), i * 55);
+        }
+      }
     };
 
     function showBanner(text, ms = 1400) {
@@ -1136,6 +1214,38 @@
       el.classList.add('show');
       clearTimeout(fxTimer);
       fxTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    function flyDealCardToPos(pos) {
+      const deckEl = document.getElementById('deckSpot');
+      const targetEl = pos === 0
+        ? document.getElementById('myHand')
+        : document.getElementById(`badge-pos-${pos}`);
+      if (!deckEl || !targetEl) return;
+
+      deckEl.classList.remove('dealing-pulse');
+      void deckEl.offsetWidth;
+      deckEl.classList.add('dealing-pulse');
+
+      const dRect = deckEl.getBoundingClientRect();
+      const tRect = targetEl.getBoundingClientRect();
+      const sx = dRect.left + dRect.width / 2 - 15;
+      const sy = dRect.top + dRect.height / 2 - 21;
+      const ex = tRect.left + tRect.width / 2 - 15;
+      const ey = tRect.top + tRect.height / 2 - 21;
+
+      const card = document.createElement('div');
+      card.className = 'fly-card';
+      card.style.left = `${sx}px`;
+      card.style.top = `${sy}px`;
+      card.style.transform = 'translate(0, 0) scale(1) rotate(0deg)';
+      document.body.appendChild(card);
+
+      requestAnimationFrame(() => {
+        card.style.transform = `translate(${ex - sx}px, ${ey - sy}px) scale(0.75) rotate(${pos === 1 ? -14 : pos === 3 ? 14 : 6}deg)`;
+        card.style.opacity = '0.25';
+      });
+      setTimeout(() => card.remove(), 380);
     }
 
     function setLobbyNote(msg) {
@@ -1243,7 +1353,27 @@
       if (g.event && g.event.seq !== lastEventSeq) {
         lastEventSeq = g.event.seq;
         const ev = g.event;
-        if (ev.type === 'shuffle') showBanner('กำลังสับไพ่...', 1000);
+        if (ev.type === 'shuffle') {
+          showBanner('กำลังสับไพ่...', 1050);
+          SoundFX.shuffle();
+          const st = document.getElementById('shuffleStage');
+          const dk = document.getElementById('deckSpot');
+          if (st && dk) {
+            dk.style.opacity = '0';
+            st.classList.remove('active');
+            void st.offsetWidth;
+            st.classList.add('active');
+            setTimeout(() => SoundFX.shuffle(), 520);
+            setTimeout(() => {
+              st.classList.remove('active');
+              dk.style.opacity = '1';
+            }, 1100);
+          }
+        } else if (ev.type === 'dealCard') {
+          const pos = seatToPos(ev.seat, g);
+          flyDealCardToPos(pos);
+          SoundFX.deal();
+        }
         else if (ev.type === 'play') {
           if (ev.isKill) {
             SoundFX.kill();
@@ -1379,10 +1509,9 @@
       histTray.innerHTML = myHist.map((pl, idx) => {
         const mid = (histCount - 1) / 2;
         const offset = idx - mid;
-        const dx = offset * 18;
-        const rot = offset * 11;
+        const rot = offset * 9;
         const dy = Math.abs(offset) * 2;
-        return `<div class="hist-card" style="transform:translate(calc(-50% + ${dx}px), ${dy}px) rotate(${rot}deg);z-index:${idx + 1};">${cardHTML(pl.card, { small: true, back: !pl.faceUp })}</div>`;
+        return `<div class="hist-card" style="transform:translateY(${dy}px) rotate(${rot}deg);z-index:${idx + 1};">${cardHTML(pl.card, { small: true, back: !pl.faceUp })}</div>`;
       }).join('');
 
       // Render bottom hand
@@ -1649,24 +1778,41 @@
     const ICE_CONFIG = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun3.l.google.com:19302' }
       ]
     };
 
     let voiceJoined = false;
+    let myMicActive = false;
     let myMicMuted = true;
     let muteAllOthers = false;
     let localStream = null;
-    const peerConnections = new Map(); // socketId -> RTCPeerConnection
-    const remoteAudios = new Map(); // socketId -> HTMLAudioElement
-    const mutedPeerIds = new Set(); // individually muted peer socketIds
+    const peerConnections = new Map();
+    const iceQueues = new Map();
+    const remoteAudios = new Map();
+    const mutedPeerIds = new Set();
     let unreadChatCount = 0;
+
+    function unlockAllRemoteAudio() {
+      remoteAudios.forEach(el => {
+        if (el.paused) el.play().catch(() => {});
+      });
+    }
+    document.addEventListener('pointerdown', unlockAllRemoteAudio, { passive: true });
+
+    function joinVoiceListenerIfNeeded() {
+      if (voiceJoined || (!currentLobby && !currentGame)) return;
+      voiceJoined = true;
+      socket.emit('voiceJoin', { muted: !myMicActive || myMicMuted });
+    }
 
     function updateVoiceButtons() {
       const micBtn = document.getElementById('micBtn');
       const muteBtn = document.getElementById('muteOthersBtn');
       if (micBtn) {
-        if (!voiceJoined || myMicMuted) {
+        if (!myMicActive || myMicMuted) {
           micBtn.textContent = '🔇';
           micBtn.classList.remove('mic-on');
         } else {
@@ -1684,6 +1830,7 @@
     function applyAudioMuteStates() {
       remoteAudios.forEach((audioEl, sid) => {
         audioEl.muted = muteAllOthers || mutedPeerIds.has(sid);
+        if (!audioEl.muted && audioEl.paused) audioEl.play().catch(() => {});
       });
       if (currentGame) renderGame(currentGame);
     }
@@ -1707,13 +1854,23 @@
       showBanner(muteAllOthers ? '🔇 ปิดเสียงผู้เล่นอื่นทั้งหมด' : '🎧 เปิดเสียงผู้เล่นอื่นแล้ว', 1000);
     }
 
+    async function sendOfferToPeer(peerId) {
+      const pc = ensurePeerConnection(peerId);
+      try {
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        socket.emit('voiceOffer', { to: peerId, sdp: offer });
+      } catch (e) {}
+    }
+
     async function toggleMyMic() {
       SoundFX.unlock();
+      unlockAllRemoteAudio();
       if (!currentLobby && !currentGame) {
         showBanner('เข้าห้องก่อนจึงจะเปิดไมค์คุยได้ครับ', 1400);
         return;
       }
-      if (!voiceJoined) {
+      if (!myMicActive) {
         try {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             showBanner('เบราว์เซอร์นี้ไม่รองรับไมค์ (ต้องเปิดผ่าน HTTPS)', 2200);
@@ -1723,10 +1880,25 @@
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
             video: false
           });
-          voiceJoined = true;
+          myMicActive = true;
           myMicMuted = false;
           localStream.getAudioTracks().forEach(t => { t.enabled = true; });
-          socket.emit('voiceJoin', { muted: false });
+
+          if (!voiceJoined) {
+            voiceJoined = true;
+            socket.emit('voiceJoin', { muted: false });
+          } else {
+            for (const [peerId, pc] of peerConnections.entries()) {
+              const senders = pc.getSenders();
+              localStream.getAudioTracks().forEach(track => {
+                if (!senders.some(s => s.track && s.track.kind === 'audio')) {
+                  pc.addTrack(track, localStream);
+                }
+              });
+              await sendOfferToPeer(peerId);
+            }
+            socket.emit('voiceMuteState', { muted: false });
+          }
           updateVoiceButtons();
           showBanner('🎤 เปิดไมค์เรียบร้อยแล้ว', 1000);
         } catch (err) {
@@ -1748,9 +1920,12 @@
       if (peerConnections.has(peerId)) return peerConnections.get(peerId);
       const pc = new RTCPeerConnection(ICE_CONFIG);
       peerConnections.set(peerId, pc);
+      if (!iceQueues.has(peerId)) iceQueues.set(peerId, []);
 
       if (localStream) {
-        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+        localStream.getAudioTracks().forEach(track => pc.addTrack(track, localStream));
+      } else {
+        try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
       }
 
       pc.onicecandidate = ev => {
@@ -1765,11 +1940,13 @@
           audioEl = document.createElement('audio');
           audioEl.autoplay = true;
           audioEl.playsInline = true;
+          audioEl.setAttribute('playsinline', '');
+          audioEl.volume = 1.0;
           audioEl.dataset.peerId = peerId;
           document.getElementById('remoteAudioContainer').appendChild(audioEl);
           remoteAudios.set(peerId, audioEl);
         }
-        audioEl.srcObject = ev.streams[0];
+        audioEl.srcObject = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
         audioEl.muted = muteAllOthers || mutedPeerIds.has(peerId);
         audioEl.play().catch(() => {});
       };
@@ -1783,12 +1960,22 @@
       return pc;
     }
 
+    async function flushIceQueue(peerId, pc) {
+      const q = iceQueues.get(peerId);
+      if (!q || !pc.remoteDescription) return;
+      while (q.length > 0) {
+        const cand = q.shift();
+        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+      }
+    }
+
     function closePeerConnection(peerId) {
       const pc = peerConnections.get(peerId);
       if (pc) {
         try { pc.close(); } catch (e) {}
         peerConnections.delete(peerId);
       }
+      iceQueues.delete(peerId);
       const audioEl = remoteAudios.get(peerId);
       if (audioEl) {
         audioEl.srcObject = null;
@@ -1798,10 +1985,9 @@
     }
 
     function leaveVoice() {
-      if (voiceJoined) {
-        socket.emit('voiceLeave');
-      }
+      if (voiceJoined) socket.emit('voiceLeave');
       voiceJoined = false;
+      myMicActive = false;
       myMicMuted = true;
       if (localStream) {
         localStream.getTracks().forEach(t => t.stop());
@@ -1814,12 +2000,7 @@
     socket.on('voicePeers', async ({ peers } = {}) => {
       if (!voiceJoined || !peers) return;
       for (const peer of peers) {
-        const pc = ensurePeerConnection(peer.socketId);
-        try {
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
-          socket.emit('voiceOffer', { to: peer.socketId, sdp: offer });
-        } catch (e) {}
+        await sendOfferToPeer(peer.socketId);
       }
     });
 
@@ -1828,6 +2009,15 @@
       const pc = ensurePeerConnection(from);
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+        if (localStream) {
+          const senders = pc.getSenders();
+          localStream.getAudioTracks().forEach(track => {
+            if (!senders.some(s => s.track && s.track.kind === 'audio')) {
+              pc.addTrack(track, localStream);
+            }
+          });
+        }
+        await flushIceQueue(from, pc);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         socket.emit('voiceAnswer', { to: from, sdp: answer });
@@ -1839,22 +2029,28 @@
       if (!pc || !sdp) return;
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+        await flushIceQueue(from, pc);
       } catch (e) {}
     });
 
     socket.on('voiceIce', async ({ from, candidate } = {}) => {
       const pc = peerConnections.get(from);
       if (!pc || !candidate) return;
-      try {
-        await pc.addIceCandidate(new RTCIceCandidate(candidate));
-      } catch (e) {}
+      if (pc.remoteDescription) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {}
+      } else {
+        if (!iceQueues.has(from)) iceQueues.set(from, []);
+        iceQueues.get(from).push(candidate);
+      }
     });
 
     socket.on('voicePeerLeft', ({ socketId } = {}) => {
       if (socketId) closePeerConnection(socketId);
     });
 
-    /* Text Chat Handlers (XSS-safe via textContent) */
+    socket.on('lobbyState', () => setTimeout(joinVoiceListenerIfNeeded, 200));
+    socket.on('gameState', () => setTimeout(joinVoiceListenerIfNeeded, 200));
+
     function appendChatMessage(msg) {
       const box = document.getElementById('chatMessages');
       const div = document.createElement('div');
