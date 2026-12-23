@@ -1117,6 +1117,15 @@
           </div>
         </div>
 
+        <div class="row-gap" style="margin:6px 0 8px;">
+          <button class="chip-btn" id="lobbyMicBtn" type="button" style="flex:1;justify-content:center;padding:7px 8px;">🔇 เปิดไมค์</button>
+          <button class="chip-btn" id="lobbyMuteOthersBtn" type="button" style="padding:7px 10px;" title="ปิดเสียงผู้เล่นอื่นทั้งหมด">🎧</button>
+          <span class="chat-btn-wrap" style="flex:1;">
+            <button class="chip-btn" id="lobbyChatBtn" type="button" style="width:100%;justify-content:center;padding:7px 8px;">💬 แชทในห้อง</button>
+            <span class="unread-dot" id="lobbyChatUnreadDot"></span>
+          </span>
+        </div>
+
         <div class="lobby-seats" id="lobbySeats"></div>
 
         <div style="display:flex; flex-direction:column; gap:8px;">
@@ -1311,7 +1320,10 @@
           <button type="button" class="lobby-seat ${cls}" data-seat="${s.seatId}" ${canToggle ? '' : 'disabled'}>
             <span style="font-size:18px;">${s.avatar}</span>
             <div style="overflow:hidden;">
-              <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.name}${s.isMe ? ' (คุณ)' : ''}</div>
+              <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;">
+                <span>${s.name}${s.isMe ? ' (คุณ)' : ''}</span>
+                ${s.type === 'human' && s.voiceActive ? `<span style="font-size:10px;">${s.voiceMuted ? '🔇' : '🎤'}</span>` : ''}
+              </div>
               <div style="font-size:10px;opacity:0.85;">${sub}</div>
             </div>
           </button>
@@ -1638,6 +1650,8 @@
       currentGame = null;
       selectedCardId = null;
       document.getElementById('chatDrawer').classList.add('hidden');
+      document.getElementById('chatUnreadDot').classList.remove('show');
+      const ldu = document.getElementById('lobbyChatUnreadDot'); if (ldu) ldu.classList.remove('show');
       document.getElementById('chatMessages').innerHTML = '<div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:8px;">ส่งข้อความคุยกับเพื่อนในห้องได้เลยครับ</div>';
       document.getElementById('lobbyOverlay').classList.remove('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
@@ -1809,21 +1823,28 @@
     }
 
     function updateVoiceButtons() {
+      const micOn = myMicActive && !myMicMuted;
       const micBtn = document.getElementById('micBtn');
-      const muteBtn = document.getElementById('muteOthersBtn');
+      const lobbyMicBtn = document.getElementById('lobbyMicBtn');
       if (micBtn) {
-        if (!myMicActive || myMicMuted) {
-          micBtn.textContent = '🔇';
-          micBtn.classList.remove('mic-on');
-        } else {
-          micBtn.textContent = '🎤';
-          micBtn.classList.add('mic-on');
-        }
+        micBtn.textContent = micOn ? '🎤' : '🔇';
+        micBtn.classList.toggle('mic-on', micOn);
       }
+      if (lobbyMicBtn) {
+        lobbyMicBtn.textContent = micOn ? '🎤 เปิดไมค์อยู่' : '🔇 เปิดไมค์';
+        lobbyMicBtn.classList.toggle('mic-on', micOn);
+      }
+      const muteBtn = document.getElementById('muteOthersBtn');
+      const lobbyMuteBtn = document.getElementById('lobbyMuteOthersBtn');
       if (muteBtn) {
         muteBtn.textContent = muteAllOthers ? '🔇' : '🎧';
         muteBtn.classList.toggle('muted-all', muteAllOthers);
         muteBtn.title = muteAllOthers ? 'เปิดเสียงผู้เล่นอื่นทั้งหมด' : 'ปิดเสียงผู้เล่นอื่นทั้งหมด';
+      }
+      if (lobbyMuteBtn) {
+        lobbyMuteBtn.textContent = muteAllOthers ? '🔇' : '🎧';
+        lobbyMuteBtn.classList.toggle('muted-all', muteAllOthers);
+        lobbyMuteBtn.title = muteAllOthers ? 'เปิดเสียงผู้เล่นอื่นทั้งหมด' : 'ปิดเสียงผู้เล่นอื่นทั้งหมด';
       }
     }
 
@@ -2072,12 +2093,32 @@
       if (drawer.classList.contains('hidden')) {
         unreadChatCount += 1;
         document.getElementById('chatUnreadDot').classList.add('show');
+        const ld = document.getElementById('lobbyChatUnreadDot');
+        if (ld) ld.classList.add('show');
       }
     }
 
     socket.on('chatMessage', appendChatMessage);
 
+    function toggleChatDrawer() {
+      const drawer = document.getElementById('chatDrawer');
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden')) {
+        unreadChatCount = 0;
+        document.getElementById('chatUnreadDot').classList.remove('show');
+        const ld = document.getElementById('lobbyChatUnreadDot');
+        if (ld) ld.classList.remove('show');
+        const box = document.getElementById('chatMessages');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
     document.getElementById('micBtn').addEventListener('click', toggleMyMic);
+    const lMic = document.getElementById('lobbyMicBtn');
+    if (lMic) lMic.addEventListener('click', toggleMyMic);
+    const lMute = document.getElementById('lobbyMuteOthersBtn');
+    if (lMute) lMute.addEventListener('click', toggleMuteAllOthers);
+    const lChat = document.getElementById('lobbyChatBtn');
+    if (lChat) lChat.addEventListener('click', toggleChatDrawer);
     document.getElementById('muteOthersBtn').addEventListener('click', toggleMuteAllOthers);
 
     document.getElementById('chatToggleBtn').addEventListener('click', () => {
@@ -2086,6 +2127,8 @@
       if (!drawer.classList.contains('hidden')) {
         unreadChatCount = 0;
         document.getElementById('chatUnreadDot').classList.remove('show');
+        const ld = document.getElementById('lobbyChatUnreadDot');
+        if (ld) ld.classList.remove('show');
         const box = document.getElementById('chatMessages');
         box.scrollTop = box.scrollHeight;
       }
