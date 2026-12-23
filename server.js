@@ -157,7 +157,8 @@ function createRoom(hostSocket, displayName) {
     timers: new Set(),
     game: null,
     lastEvent: null,
-    lastSeq: 0
+    lastSeq: 0,
+    lastWinnerSeat: null
   };
   room.seats[0] = {
     seatId: 0,
@@ -305,6 +306,7 @@ function buildGamePayload(room, socketId) {
     peekSeat,
     isSpectator,
     deckCount: g.deck.length,
+    deckTopCard: (g.phase !== 'DEALING' && g.deck.length > 0) ? { ...g.deck[g.deck.length - 1] } : null,
     roundNum: g.roundNum,
     roundLeaderSeat: g.roundLeaderSeat,
     turnSeat: g.turnSeat,
@@ -355,7 +357,10 @@ function startGame(room) {
     eliminated: s.type === 'empty'
   }));
 
-  const firstActive = players.find(p => !p.eliminated).id;
+  const prevWin = room.lastWinnerSeat;
+  const firstActive = (prevWin !== null && players[prevWin] && !players[prevWin].eliminated)
+    ? prevWin
+    : players.find(p => !p.eliminated).id;
   room.phase = 'PLAYING';
   room.game = {
     phase: 'DEALING',
@@ -373,6 +378,8 @@ function startGame(room) {
     finalTopPlays: {},
     finalBottomPlays: {},
     roundHistory: [],
+    centerTopCard: null,
+    centerWinner: null,
     rankings: []
   };
 
@@ -392,7 +399,25 @@ function startGame(room) {
     if (step >= queue.length) {
       schedule(room, () => {
         if (!room.game) return;
-        room.game.players.forEach(p => sortHand(p.hand));
+        room.game.players.forEach(p => {
+          sortHand(p.hand);
+          p.initialHand = p.hand.map(c => ({ ...c }));
+        });
+        room.game.centerTopCard = room.game.deck.length > 0 ? { ...room.game.deck[room.game.deck.length - 1] } : null;
+        room.game.centerWinner = null;
+        if (room.game.centerTopCard) {
+          const targetSuit = room.game.centerTopCard.suit;
+          let best = null;
+          for (const p of room.game.players) {
+            if (p.eliminated) continue;
+            for (const c of (p.initialHand || [])) {
+              if (c.suit === targetSuit && (!best || c.rank > best.card.rank)) {
+                best = { seatId: p.id, card: { ...c } };
+              }
+            }
+          }
+          room.game.centerWinner = best;
+        }
         room.game.phase = 'PLAYING_LEAD';
         room.game.turnSeat = room.game.roundLeaderSeat;
         pushEvent(room, { type: 'dealComplete' });
@@ -668,6 +693,7 @@ function finishGame(room, winnerSeat, reason) {
   const g = room.game;
   if (!g) return;
   clearTimers(room);
+  room.lastWinnerSeat = winnerSeat;
   g.phase = 'GAME_OVER';
   g.turnSeat = -1;
 
@@ -688,6 +714,8 @@ function finishGame(room, winnerSeat, reason) {
     folds: p.folds,
     tricksWon: p.tricksWon,
     isWinner: p.id === winnerSeat,
+    beatCenter: Boolean(g.centerWinner && g.centerWinner.seatId === p.id),
+    beatCenterCard: (g.centerWinner && g.centerWinner.seatId === p.id) ? { ...g.centerWinner.card } : null,
     finalCard: g.finalBottomPlays[p.id]?.card || null
   }));
 
@@ -961,6 +989,7 @@ io.on('connection', socket => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.hostSocketId !== socket.id) return;
     clearTimers(room);
+    room.lastWinnerSeat = null;
     room.phase = 'LOBBY';
     room.game = null;
     broadcastRoom(room);

@@ -322,6 +322,18 @@
       border: 1.5px solid #fef2f2;
       box-shadow: -2px 2px 0 #450a0a, -4px 4px 8px rgba(0, 0, 0, 0.45);
     }
+    #deckCardWrap .card.small {
+      width: 36px;
+      height: 50px;
+      box-shadow: -2px 2px 0 #450a0a, -4px 4px 8px rgba(0, 0, 0, 0.45);
+      animation: deckFlipIn 0.45s cubic-bezier(0.22, 0.85, 0.25, 1);
+    }
+    #deckCardWrap .card.small .card-corner { font-size: 9px; }
+    #deckCardWrap .card.small .card-center { font-size: 16px; }
+    @keyframes deckFlipIn {
+      0% { transform: scaleX(0.15) rotateY(90deg); opacity: 0.4; }
+      100% { transform: scaleX(1) rotateY(0deg); opacity: 1; }
+    }
     .deck-count {
       font-size: 9.5px;
       color: #e2e8f0;
@@ -533,23 +545,37 @@
     .action-pill.pill-kill { background: #ef4444; color: #fff; }
     .action-pill.pill-fold { background: #475569; color: #e2e8f0; }
 
-    /* History Tray (Own 4 Rounds) */
+    /* History Tray (Own 4 Rounds - centered right above #actionHint) */
     .history-tray {
-      position: fixed;
-      left: 10px;
-      bottom: calc(10px + var(--safe-b));
-      width: 44px;
-      height: 76px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      height: 50px;
+      width: 100%;
+      margin: 0 auto 2px;
       pointer-events: none;
       z-index: 4;
-      opacity: 0.92;
+      opacity: 0.96;
+    }
+    .history-tray:empty {
+      display: none;
     }
     .history-tray .hist-card {
       position: absolute;
-      left: 0;
-      bottom: 0;
+      left: 50%;
+      bottom: 2px;
       transform-origin: center bottom;
     }
+    .history-tray .hist-card .card.small {
+      width: 34px;
+      height: 48px;
+      border-radius: 5px;
+      padding: 2px;
+    }
+    .history-tray .hist-card .card.small .card-corner { font-size: 9px; }
+    .history-tray .hist-card .card.small .card-center { font-size: 14px; }
 
     /* FX Banner */
     .fx-banner {
@@ -894,7 +920,7 @@
         <span class="room-pill" id="topRoomCode">ออนไลน์</span>
       </div>
       <div class="top-actions">
-        <button class="chip-btn" id="micBtn" type="button" title="เปิด/ปิดไมค์ของฉัน">🔇 ไมค์</button>
+        <button class="chip-btn" id="micBtn" type="button" title="เปิด/ปิดไมค์ของฉัน">🔇</button>
         <button class="chip-btn" id="muteOthersBtn" type="button" title="ปิดเสียงผู้เล่นอื่นทั้งหมด">🎧</button>
         <span class="chat-btn-wrap">
           <button class="chip-btn" id="chatToggleBtn" type="button" title="แชท">💬</button>
@@ -927,7 +953,7 @@
           <div class="round-badge" id="roundBadge">รอบที่ 1/4</div>
 
           <div class="deck-spot" id="deckSpot">
-            <div class="deck-card"></div>
+            <div id="deckCardWrap"><div class="deck-card"></div></div>
             <div class="deck-count" id="deckCount">กองไพ่: 52</div>
           </div>
 
@@ -945,6 +971,7 @@
 
       <!-- Bottom Seat (relative 0 = You / Peek Seat) -->
       <div class="seat-bottom">
+        <div class="history-tray" id="historyTray"></div>
         <div class="action-hint" id="actionHint">กำลังเชื่อมต่อเซิร์ฟเวอร์...</div>
         <div class="mode-bar hidden" id="modeBar">
           <button class="act-btn play" id="modePlayBtn" type="button">⚔️ ลงไพ่</button>
@@ -956,9 +983,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 4-round human history pile -->
-  <div class="history-tray" id="historyTray"></div>
 
   <!-- FX Banner -->
   <div class="fx-banner" id="fxBanner"></div>
@@ -1247,6 +1271,18 @@
         `รอบที่ ${g.roundNum}/4`;
       document.getElementById('roundBadge').textContent = roundLabel;
       document.getElementById('deckCount').textContent = `กองไพ่: ${g.deckCount}`;
+      const deckWrap = document.getElementById('deckCardWrap');
+      if (deckWrap) {
+        if (g.deckTopCard) {
+          if (deckWrap.getAttribute('data-top-id') !== g.deckTopCard.id) {
+            deckWrap.innerHTML = cardHTML(g.deckTopCard, { small: true });
+            deckWrap.setAttribute('data-top-id', g.deckTopCard.id);
+          }
+        } else {
+          deckWrap.innerHTML = '<div class="deck-card"></div>';
+          deckWrap.removeAttribute('data-top-id');
+        }
+      }
 
       // Render 4 seats rotated around anchor
       g.players.forEach(p => {
@@ -1339,10 +1375,14 @@
         .map(r => r.plays.find(pl => pl.seatId === aSeat))
         .filter(Boolean)
         .slice(-4);
+      const histCount = myHist.length;
       histTray.innerHTML = myHist.map((pl, idx) => {
-        const rot = (idx - 1.5) * 4;
-        const dy = -idx * 8;
-        return `<div class="hist-card" style="transform:translateY(${dy}px) rotate(${rot}deg);z-index:${idx + 1};">${cardHTML(pl.card, { small: true, back: !pl.faceUp })}</div>`;
+        const mid = (histCount - 1) / 2;
+        const offset = idx - mid;
+        const dx = offset * 18;
+        const rot = offset * 11;
+        const dy = Math.abs(offset) * 2;
+        return `<div class="hist-card" style="transform:translate(calc(-50% + ${dx}px), ${dy}px) rotate(${rot}deg);z-index:${idx + 1};">${cardHTML(pl.card, { small: true, back: !pl.faceUp })}</div>`;
       }).join('');
 
       // Render bottom hand
@@ -1450,7 +1490,7 @@
         document.getElementById('gameOverSub').textContent = (g.event && g.event.reason) || '';
         document.getElementById('rankList').innerHTML = g.rankings.map(r => `
           <div class="rank-row ${r.isWinner ? 'winner' : ''}">
-            <span>#${r.rank} ${r.avatar} ${r.name}</span>
+            <span>#${r.rank} ${r.avatar} ${r.name}${r.beatCenter ? ` <span style="color:#fde047;font-weight:700;">(ชนะกองกลาง${r.beatCenterCard ? ` ${r.beatCenterCard.label}${r.beatCenterCard.symbol}` : ''})</span>` : ''}</span>
             <span>${r.finalCard ? `${r.finalCard.label}${r.finalCard.symbol}` : (r.eliminated ? 'ออกเกม' : '-')} • หมอบ ${r.folds}/4</span>
           </div>
         `).join('');
@@ -1627,10 +1667,10 @@
       const muteBtn = document.getElementById('muteOthersBtn');
       if (micBtn) {
         if (!voiceJoined || myMicMuted) {
-          micBtn.textContent = '🔇 ไมค์';
+          micBtn.textContent = '🔇';
           micBtn.classList.remove('mic-on');
         } else {
-          micBtn.textContent = '🎤 เปิดอยู่';
+          micBtn.textContent = '🎤';
           micBtn.classList.add('mic-on');
         }
       }
