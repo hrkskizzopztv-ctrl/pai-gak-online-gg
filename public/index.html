@@ -5,7 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0d2e1e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>ไพ่กั๊กออนไลน์ (ตีตักเต / ไพ่ฆ่า)</title>
+  <title>ไพ่กั๊กออนไลน์ (ตีตักเต / ไพ่ฆ่า) - เล่นฟรีไม่ต้องสมัคร</title>
+  <meta name="description" content="เล่นเกมไพ่กั๊กออนไลน์ (ตีตักเต / ไพ่ฆ่า) ฟรีบนคอมและมือถือ ไม่ต้องสมัครสมาชิก ไม่เก็บข้อมูลส่วนตัว สร้างห้องเล่นกับเพื่อนหรือบอท AI ได้ทันที" />
+  <meta name="keywords" content="ไพ่กั๊ก, ไพ่กั๊กออนไลน์, ตีตักเต, ไพ่ฆ่า, เกมไพ่ออนไลน์, เกมไพ่ไทย, เล่นฟรีไม่ต้องสมัคร" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="ไพ่กั๊กออนไลน์ (ตีตักเต / ไพ่ฆ่า)" />
+  <meta property="og:description" content="เล่นฟรีบนคอมและมือถือ ไม่ต้องสมัคร ไม่เก็บข้อมูลส่วนตัว สร้างห้องชวนเพื่อนหรือเล่นกับบอท AI ได้ทันที" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="th_TH" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="ไพ่กั๊กออนไลน์ (ตีตักเต / ไพ่ฆ่า)" />
+  <meta name="twitter:description" content="เล่นฟรีบนคอมและมือถือ ไม่ต้องสมัคร ไม่เก็บข้อมูลส่วนตัว" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ไพ่กั๊กออนไลน์ (ตีตักเต / ไพ่ฆ่า)",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Web Browser (Android, iOS, Windows, macOS)",
+    "inLanguage": "th",
+    "isAccessibleForFree": true,
+    "description": "เกมไพ่กั๊กออนไลน์แบบผู้เล่นหลายคน เล่นฟรีไม่ต้องสมัคร ไม่เก็บข้อมูลส่วนตัว รองรับทั้งคอมและมือถือ"
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -300,6 +322,18 @@
       border: 1.5px solid #fef2f2;
       box-shadow: -2px 2px 0 #450a0a, -4px 4px 8px rgba(0, 0, 0, 0.45);
     }
+    #deckCardWrap .card.small {
+      width: 36px;
+      height: 50px;
+      box-shadow: -2px 2px 0 #450a0a, -4px 4px 8px rgba(0, 0, 0, 0.45);
+      animation: deckFlipIn 0.45s cubic-bezier(0.22, 0.85, 0.25, 1);
+    }
+    #deckCardWrap .card.small .card-corner { font-size: 9px; }
+    #deckCardWrap .card.small .card-center { font-size: 16px; }
+    @keyframes deckFlipIn {
+      0% { transform: scaleX(0.15) rotateY(90deg); opacity: 0.4; }
+      100% { transform: scaleX(1) rotateY(0deg); opacity: 1; }
+    }
     .deck-count {
       font-size: 9.5px;
       color: #e2e8f0;
@@ -511,23 +545,37 @@
     .action-pill.pill-kill { background: #ef4444; color: #fff; }
     .action-pill.pill-fold { background: #475569; color: #e2e8f0; }
 
-    /* History Tray (Own 4 Rounds) */
+    /* History Tray (Own 4 Rounds - centered right above #actionHint) */
     .history-tray {
-      position: fixed;
-      left: 10px;
-      bottom: calc(10px + var(--safe-b));
-      width: 44px;
-      height: 76px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      height: 50px;
+      width: 100%;
+      margin: 0 auto 2px;
       pointer-events: none;
       z-index: 4;
-      opacity: 0.92;
+      opacity: 0.96;
+    }
+    .history-tray:empty {
+      display: none;
     }
     .history-tray .hist-card {
       position: absolute;
-      left: 0;
-      bottom: 0;
+      left: 50%;
+      bottom: 2px;
       transform-origin: center bottom;
     }
+    .history-tray .hist-card .card.small {
+      width: 34px;
+      height: 48px;
+      border-radius: 5px;
+      padding: 2px;
+    }
+    .history-tray .hist-card .card.small .card-corner { font-size: 9px; }
+    .history-tray .hist-card .card.small .card-center { font-size: 14px; }
 
     /* FX Banner */
     .fx-banner {
@@ -718,6 +766,148 @@
       .trick-slot.slot-right { right: 26px; }
       .action-hint { font-size: 11.5px; }
     }
+
+    /* Voice & Chat UI */
+    .chip-btn.mic-on {
+      background: rgba(22, 163, 74, 0.88);
+      border-color: #86efac;
+      color: #fff;
+    }
+    .chip-btn.muted-all {
+      background: rgba(185, 28, 28, 0.82);
+      border-color: #fca5a5;
+      color: #fff;
+    }
+    .chat-btn-wrap { position: relative; display: inline-flex; }
+    .unread-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 1px solid #fff;
+      display: none;
+    }
+    .unread-dot.show { display: block; }
+    .peer-mute-btn {
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15,23,42,0.75);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 1px 5px;
+      font-size: 9.5px;
+      cursor: pointer;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .peer-mute-btn.muted {
+      background: rgba(185, 28, 28, 0.8);
+      border-color: #fca5a5;
+    }
+    .peer-mute-btn.mic-live {
+      border-color: #4ade80;
+    }
+    .chat-drawer {
+      position: fixed;
+      right: 10px;
+      bottom: calc(10px + var(--safe-b));
+      width: min(320px, calc(100vw - 20px));
+      height: min(340px, 52dvh);
+      background: rgba(7, 25, 16, 0.96);
+      border: 1.5px solid rgba(234, 179, 8, 0.55);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 120;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+    .chat-drawer.hidden { display: none; }
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: rgba(15, 48, 32, 0.95);
+      border-bottom: 1px solid rgba(234, 179, 8, 0.28);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #fde68a;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      user-select: text;
+    }
+    .chat-msg {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 5px 8px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .chat-msg.mine {
+      background: rgba(22, 101, 52, 0.5);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      align-self: flex-end;
+      max-width: 88%;
+    }
+    .chat-msg .chat-author {
+      font-size: 10px;
+      color: #fde68a;
+      font-weight: 600;
+      margin-bottom: 1px;
+    }
+    .chat-quick {
+      display: flex;
+      gap: 4px;
+      padding: 4px 8px;
+      overflow-x: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .quick-chip {
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chat-form {
+      display: flex;
+      gap: 6px;
+      padding: 7px 8px;
+      background: rgba(0, 0, 0, 0.32);
+    }
+    .chat-input {
+      flex: 1;
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .chat-send {
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #facc15, #ca8a04);
+      color: #1c1917;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -730,9 +920,15 @@
         <span class="room-pill" id="topRoomCode">ออนไลน์</span>
       </div>
       <div class="top-actions">
-        <button class="chip-btn" id="soundToggleBtn" type="button">🔊</button>
-        <button class="chip-btn" id="openRulesBtn" type="button">📜 กติกา</button>
-        <button class="chip-btn" id="leaveRoomBtn" type="button">🏠 ออก</button>
+        <button class="chip-btn" id="micBtn" type="button" title="เปิด/ปิดไมค์ของฉัน">🔇</button>
+        <button class="chip-btn" id="muteOthersBtn" type="button" title="ปิดเสียงผู้เล่นอื่นทั้งหมด">🎧</button>
+        <span class="chat-btn-wrap">
+          <button class="chip-btn" id="chatToggleBtn" type="button" title="แชท">💬</button>
+          <span class="unread-dot" id="chatUnreadDot"></span>
+        </span>
+        <button class="chip-btn" id="soundToggleBtn" type="button" title="เสียงเอฟเฟกต์">🔊</button>
+        <button class="chip-btn" id="openRulesBtn" type="button" title="กติกา">📜</button>
+        <button class="chip-btn" id="leaveRoomBtn" type="button" title="ออกจากห้อง">🚪</button>
       </div>
     </div>
 
@@ -757,7 +953,7 @@
           <div class="round-badge" id="roundBadge">รอบที่ 1/4</div>
 
           <div class="deck-spot" id="deckSpot">
-            <div class="deck-card"></div>
+            <div id="deckCardWrap"><div class="deck-card"></div></div>
             <div class="deck-count" id="deckCount">กองไพ่: 52</div>
           </div>
 
@@ -775,6 +971,7 @@
 
       <!-- Bottom Seat (relative 0 = You / Peek Seat) -->
       <div class="seat-bottom">
+        <div class="history-tray" id="historyTray"></div>
         <div class="action-hint" id="actionHint">กำลังเชื่อมต่อเซิร์ฟเวอร์...</div>
         <div class="mode-bar hidden" id="modeBar">
           <button class="act-btn play" id="modePlayBtn" type="button">⚔️ ลงไพ่</button>
@@ -787,17 +984,40 @@
     </div>
   </div>
 
-  <!-- 4-round human history pile -->
-  <div class="history-tray" id="historyTray"></div>
-
   <!-- FX Banner -->
   <div class="fx-banner" id="fxBanner"></div>
+
+  <!-- In-Game Text Chat Drawer -->
+  <div class="chat-drawer hidden" id="chatDrawer">
+    <div class="chat-header">
+      <span>💬 แชทในห้อง</span>
+      <button class="chip-btn" id="closeChatBtn" type="button" style="padding:2px 7px;">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:8px;">ส่งข้อความคุยกับเพื่อนในห้องได้เลยครับ</div>
+    </div>
+    <div class="chat-quick">
+      <button class="quick-chip" type="button" data-quick="555">555</button>
+      <button class="quick-chip" type="button" data-quick="😱">😱</button>
+      <button class="quick-chip" type="button" data-quick="⚔️ ฆ่าเลย!">⚔️ ฆ่าเลย!</button>
+      <button class="quick-chip" type="button" data-quick="👍 สวยงาม">👍 สวยงาม</button>
+      <button class="quick-chip" type="button" data-quick="รีบหน่อย!">รีบหน่อย!</button>
+    </div>
+    <form class="chat-form" id="chatForm">
+      <input class="chat-input" id="chatInput" type="text" maxlength="200" placeholder="พิมพ์ข้อความ..." autocomplete="off" />
+      <button class="chat-send" type="submit">ส่ง</button>
+    </form>
+  </div>
+
+  <!-- Hidden container for remote WebRTC voice audio streams -->
+  <div id="remoteAudioContainer" style="display:none;"></div>
 
   <!-- Lobby / Entry Overlay -->
   <div class="overlay" id="lobbyOverlay">
     <div class="modal-card">
       <h1 class="modal-title">ไพ่กั๊กออนไลน์</h1>
-      <p class="modal-sub">ตีตักเต / ไพ่ฆ่า • เล่นผ่านมือถือแบบเรียลไทม์</p>
+      <p class="modal-sub">ตีตักเต / ไพ่ฆ่า • เล่นผ่านคอมและมือถือแบบเรียลไทม์</p>
+      <div style="text-align:center;font-size:10.5px;color:#86efac;background:rgba(22,101,52,0.35);border:1px solid rgba(74,222,128,0.35);border-radius:999px;padding:3px 10px;margin:-4px auto 12px;width:fit-content;">🔒 เล่นฟรี • ไม่ต้องสมัคร • ไม่เก็บข้อมูลส่วนตัว</div>
 
       <label class="field-label" for="playerNameInput">ชื่อของคุณ</label>
       <input class="text-input" id="playerNameInput" type="text" maxlength="16" placeholder="เช่น บอย, ต้น, แพรว" />
@@ -1051,6 +1271,18 @@
         `รอบที่ ${g.roundNum}/4`;
       document.getElementById('roundBadge').textContent = roundLabel;
       document.getElementById('deckCount').textContent = `กองไพ่: ${g.deckCount}`;
+      const deckWrap = document.getElementById('deckCardWrap');
+      if (deckWrap) {
+        if (g.deckTopCard) {
+          if (deckWrap.getAttribute('data-top-id') !== g.deckTopCard.id) {
+            deckWrap.innerHTML = cardHTML(g.deckTopCard, { small: true });
+            deckWrap.setAttribute('data-top-id', g.deckTopCard.id);
+          }
+        } else {
+          deckWrap.innerHTML = '<div class="deck-card"></div>';
+          deckWrap.removeAttribute('data-top-id');
+        }
+      }
 
       // Render 4 seats rotated around anchor
       g.players.forEach(p => {
@@ -1071,6 +1303,11 @@
             <div class="player-name">
               <span style="overflow:hidden;text-overflow:ellipsis;">${p.name}</span>
               <span class="turn-dot">ตาเล่น</span>
+              ${(p.isHuman && p.socketId && p.socketId !== socket.id)
+                ? `<button type="button" class="peer-mute-btn ${mutedPeerIds.has(p.socketId) || muteAllOthers ? 'muted' : (p.voiceActive && !p.voiceMuted ? 'mic-live' : '')}" data-mute-peer="${p.socketId}" title="เปิด/ปิดเสียงผู้เล่นนี้">${mutedPeerIds.has(p.socketId) || muteAllOthers ? '🔇' : (p.voiceActive && !p.voiceMuted ? '🎤' : '🔊')}</button>`
+                : (p.socketId === socket.id && voiceJoined
+                    ? `<span style="font-size:10px;">${myMicMuted ? '🔇' : '🎤'}</span>`
+                    : '')}
             </div>
             <div class="player-stats">
               <span class="stat-pill">ไพ่ ${p.handCount}</span>
@@ -1083,6 +1320,12 @@
           const bh = document.getElementById(`bot-hand-pos-${pos}`);
           if (bh) bh.innerHTML = Array(p.handCount).fill('<div class="mini-card"></div>').join('');
         }
+        badge.querySelectorAll('[data-mute-peer]').forEach(btn => {
+          btn.addEventListener('click', ev => {
+            ev.stopPropagation();
+            toggleMutePeer(btn.getAttribute('data-mute-peer'));
+          });
+        });
       });
 
       // Render center trick slots
@@ -1132,10 +1375,14 @@
         .map(r => r.plays.find(pl => pl.seatId === aSeat))
         .filter(Boolean)
         .slice(-4);
+      const histCount = myHist.length;
       histTray.innerHTML = myHist.map((pl, idx) => {
-        const rot = (idx - 1.5) * 4;
-        const dy = -idx * 8;
-        return `<div class="hist-card" style="transform:translateY(${dy}px) rotate(${rot}deg);z-index:${idx + 1};">${cardHTML(pl.card, { small: true, back: !pl.faceUp })}</div>`;
+        const mid = (histCount - 1) / 2;
+        const offset = idx - mid;
+        const dx = offset * 18;
+        const rot = offset * 11;
+        const dy = Math.abs(offset) * 2;
+        return `<div class="hist-card" style="transform:translate(calc(-50% + ${dx}px), ${dy}px) rotate(${rot}deg);z-index:${idx + 1};">${cardHTML(pl.card, { small: true, back: !pl.faceUp })}</div>`;
       }).join('');
 
       // Render bottom hand
@@ -1243,7 +1490,7 @@
         document.getElementById('gameOverSub').textContent = (g.event && g.event.reason) || '';
         document.getElementById('rankList').innerHTML = g.rankings.map(r => `
           <div class="rank-row ${r.isWinner ? 'winner' : ''}">
-            <span>#${r.rank} ${r.avatar} ${r.name}</span>
+            <span>#${r.rank} ${r.avatar} ${r.name}${r.beatCenter ? ` <span style="color:#fde047;font-weight:700;">(ชนะกองกลาง${r.beatCenterCard ? ` ${r.beatCenterCard.label}${r.beatCenterCard.symbol}` : ''})</span>` : ''}</span>
             <span>${r.finalCard ? `${r.finalCard.label}${r.finalCard.symbol}` : (r.eliminated ? 'ออกเกม' : '-')} • หมอบ ${r.folds}/4</span>
           </div>
         `).join('');
@@ -1257,9 +1504,12 @@
     }
 
     function resetToEntry() {
+      leaveVoice();
       currentLobby = null;
       currentGame = null;
       selectedCardId = null;
+      document.getElementById('chatDrawer').classList.add('hidden');
+      document.getElementById('chatMessages').innerHTML = '<div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:8px;">ส่งข้อความคุยกับเพื่อนในห้องได้เลยครับ</div>';
       document.getElementById('lobbyOverlay').classList.remove('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('entryActions').style.display = 'flex';
@@ -1392,6 +1642,276 @@
       document.getElementById('joinCodeInput').value = preRoom.toUpperCase();
       setLobbyNote(`พบลิงก์ห้อง ${preRoom.toUpperCase()} • กรอกชื่อแล้วกด "เข้าร่วม" ได้เลย`);
     }
+
+    /* ============================================================
+       Text Chat & Peer-to-Peer WebRTC Voice Chat
+       ============================================================ */
+    const ICE_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    let voiceJoined = false;
+    let myMicMuted = true;
+    let muteAllOthers = false;
+    let localStream = null;
+    const peerConnections = new Map(); // socketId -> RTCPeerConnection
+    const remoteAudios = new Map(); // socketId -> HTMLAudioElement
+    const mutedPeerIds = new Set(); // individually muted peer socketIds
+    let unreadChatCount = 0;
+
+    function updateVoiceButtons() {
+      const micBtn = document.getElementById('micBtn');
+      const muteBtn = document.getElementById('muteOthersBtn');
+      if (micBtn) {
+        if (!voiceJoined || myMicMuted) {
+          micBtn.textContent = '🔇';
+          micBtn.classList.remove('mic-on');
+        } else {
+          micBtn.textContent = '🎤';
+          micBtn.classList.add('mic-on');
+        }
+      }
+      if (muteBtn) {
+        muteBtn.textContent = muteAllOthers ? '🔇' : '🎧';
+        muteBtn.classList.toggle('muted-all', muteAllOthers);
+        muteBtn.title = muteAllOthers ? 'เปิดเสียงผู้เล่นอื่นทั้งหมด' : 'ปิดเสียงผู้เล่นอื่นทั้งหมด';
+      }
+    }
+
+    function applyAudioMuteStates() {
+      remoteAudios.forEach((audioEl, sid) => {
+        audioEl.muted = muteAllOthers || mutedPeerIds.has(sid);
+      });
+      if (currentGame) renderGame(currentGame);
+    }
+
+    function toggleMutePeer(peerId) {
+      if (!peerId) return;
+      if (mutedPeerIds.has(peerId)) {
+        mutedPeerIds.delete(peerId);
+        showBanner('🔊 เปิดเสียงผู้เล่นนี้แล้ว', 900);
+      } else {
+        mutedPeerIds.add(peerId);
+        showBanner('🔇 ปิดเสียงผู้เล่นนี้แล้ว', 900);
+      }
+      applyAudioMuteStates();
+    }
+
+    function toggleMuteAllOthers() {
+      muteAllOthers = !muteAllOthers;
+      updateVoiceButtons();
+      applyAudioMuteStates();
+      showBanner(muteAllOthers ? '🔇 ปิดเสียงผู้เล่นอื่นทั้งหมด' : '🎧 เปิดเสียงผู้เล่นอื่นแล้ว', 1000);
+    }
+
+    async function toggleMyMic() {
+      SoundFX.unlock();
+      if (!currentLobby && !currentGame) {
+        showBanner('เข้าห้องก่อนจึงจะเปิดไมค์คุยได้ครับ', 1400);
+        return;
+      }
+      if (!voiceJoined) {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showBanner('เบราว์เซอร์นี้ไม่รองรับไมค์ (ต้องเปิดผ่าน HTTPS)', 2200);
+            return;
+          }
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
+          voiceJoined = true;
+          myMicMuted = false;
+          localStream.getAudioTracks().forEach(t => { t.enabled = true; });
+          socket.emit('voiceJoin', { muted: false });
+          updateVoiceButtons();
+          showBanner('🎤 เปิดไมค์เรียบร้อยแล้ว', 1000);
+        } catch (err) {
+          showBanner('⚠️ ไม่สามารถเปิดไมค์ได้ กรุณาอนุญาตการใช้ไมโครโฟน', 2400);
+        }
+        return;
+      }
+
+      myMicMuted = !myMicMuted;
+      if (localStream) {
+        localStream.getAudioTracks().forEach(t => { t.enabled = !myMicMuted; });
+      }
+      socket.emit('voiceMuteState', { muted: myMicMuted });
+      updateVoiceButtons();
+      showBanner(myMicMuted ? '🔇 ปิดไมค์แล้ว' : '🎤 เปิดไมค์แล้ว', 900);
+    }
+
+    function ensurePeerConnection(peerId) {
+      if (peerConnections.has(peerId)) return peerConnections.get(peerId);
+      const pc = new RTCPeerConnection(ICE_CONFIG);
+      peerConnections.set(peerId, pc);
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      }
+
+      pc.onicecandidate = ev => {
+        if (ev.candidate) {
+          socket.emit('voiceIce', { to: peerId, candidate: ev.candidate });
+        }
+      };
+
+      pc.ontrack = ev => {
+        let audioEl = remoteAudios.get(peerId);
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.dataset.peerId = peerId;
+          document.getElementById('remoteAudioContainer').appendChild(audioEl);
+          remoteAudios.set(peerId, audioEl);
+        }
+        audioEl.srcObject = ev.streams[0];
+        audioEl.muted = muteAllOthers || mutedPeerIds.has(peerId);
+        audioEl.play().catch(() => {});
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          closePeerConnection(peerId);
+        }
+      };
+
+      return pc;
+    }
+
+    function closePeerConnection(peerId) {
+      const pc = peerConnections.get(peerId);
+      if (pc) {
+        try { pc.close(); } catch (e) {}
+        peerConnections.delete(peerId);
+      }
+      const audioEl = remoteAudios.get(peerId);
+      if (audioEl) {
+        audioEl.srcObject = null;
+        audioEl.remove();
+        remoteAudios.delete(peerId);
+      }
+    }
+
+    function leaveVoice() {
+      if (voiceJoined) {
+        socket.emit('voiceLeave');
+      }
+      voiceJoined = false;
+      myMicMuted = true;
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      Array.from(peerConnections.keys()).forEach(closePeerConnection);
+      updateVoiceButtons();
+    }
+
+    socket.on('voicePeers', async ({ peers } = {}) => {
+      if (!voiceJoined || !peers) return;
+      for (const peer of peers) {
+        const pc = ensurePeerConnection(peer.socketId);
+        try {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          socket.emit('voiceOffer', { to: peer.socketId, sdp: offer });
+        } catch (e) {}
+      }
+    });
+
+    socket.on('voiceOffer', async ({ from, sdp } = {}) => {
+      if (!from || !sdp) return;
+      const pc = ensurePeerConnection(from);
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('voiceAnswer', { to: from, sdp: answer });
+      } catch (e) {}
+    });
+
+    socket.on('voiceAnswer', async ({ from, sdp } = {}) => {
+      const pc = peerConnections.get(from);
+      if (!pc || !sdp) return;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      } catch (e) {}
+    });
+
+    socket.on('voiceIce', async ({ from, candidate } = {}) => {
+      const pc = peerConnections.get(from);
+      if (!pc || !candidate) return;
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (e) {}
+    });
+
+    socket.on('voicePeerLeft', ({ socketId } = {}) => {
+      if (socketId) closePeerConnection(socketId);
+    });
+
+    /* Text Chat Handlers (XSS-safe via textContent) */
+    function appendChatMessage(msg) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'chat-msg' + (msg.socketId === socket.id ? ' mine' : '');
+
+      const author = document.createElement('div');
+      author.className = 'chat-author';
+      author.textContent = `${msg.avatar || '💬'} ${msg.name || 'ผู้เล่น'}`;
+
+      const body = document.createElement('div');
+      body.textContent = msg.text;
+
+      div.appendChild(author);
+      div.appendChild(body);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+
+      const drawer = document.getElementById('chatDrawer');
+      if (drawer.classList.contains('hidden')) {
+        unreadChatCount += 1;
+        document.getElementById('chatUnreadDot').classList.add('show');
+      }
+    }
+
+    socket.on('chatMessage', appendChatMessage);
+
+    document.getElementById('micBtn').addEventListener('click', toggleMyMic);
+    document.getElementById('muteOthersBtn').addEventListener('click', toggleMuteAllOthers);
+
+    document.getElementById('chatToggleBtn').addEventListener('click', () => {
+      const drawer = document.getElementById('chatDrawer');
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden')) {
+        unreadChatCount = 0;
+        document.getElementById('chatUnreadDot').classList.remove('show');
+        const box = document.getElementById('chatMessages');
+        box.scrollTop = box.scrollHeight;
+      }
+    });
+    document.getElementById('closeChatBtn').addEventListener('click', () => {
+      document.getElementById('chatDrawer').classList.add('hidden');
+    });
+    document.getElementById('chatForm').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      socket.emit('chatMessage', { text });
+      inp.value = '';
+    });
+    document.querySelectorAll('[data-quick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        socket.emit('chatMessage', { text: btn.getAttribute('data-quick') });
+      });
+    });
+
+    updateVoiceButtons();
   </script>
 </body>
 </html>
